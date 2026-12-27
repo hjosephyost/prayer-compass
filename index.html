@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Prayer compass</title>
+<meta name="description" content="A phone compass for prayer: list the people and places you pray for, in your own order, and see which way to face for each one.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Prayer compass">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#00463c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6f7f5,#0b1f1b);--card:light-dark(#fff,#12302a);--ink:light-dark(#13231f,#eef3ef);--mute:light-dark(#5b6b66,#9fb5ad);--line:light-dark(#dfe5e2,#23453d);--deep:#00463c;--lime:#e6f5c8;--acc:#ff6f59}
+@supports not (color:light-dark(#000,#fff)){:root{--bg:#f6f7f5;--card:#fff;--ink:#13231f;--mute:#5b6b66;--line:#dfe5e2}@media (prefers-color-scheme:dark){:root{--bg:#0b1f1b;--card:#12302a;--ink:#eef3ef;--mute:#9fb5ad;--line:#23453d}}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;overflow-x:clip;padding-bottom:env(safe-area-inset-bottom)}
+h1,h2,h3{line-height:1.05;margin:0;letter-spacing:-.01em}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:0 14px}
+button:disabled{opacity:.35;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.top{background:var(--deep);color:#fff;padding:calc(env(safe-area-inset-top) + 14px) 16px 18px}
+.top .row{display:flex;align-items:center;justify-content:space-between;gap:10px;max-width:720px;margin:0 auto}
+.top h1{font-size:30px}
+.top .menu{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.25);color:#fff;min-height:40px}
+.stand{margin:12px auto 0;max-width:720px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:var(--lime);font-size:14px}
+.stand button{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.25);color:#fff;font-weight:600;min-height:40px}
+.trav{color:var(--lime);opacity:.85}
+.dial{background:var(--deep);color:#fff;padding:0 16px 22px}
+.dial .in{max-width:720px;margin:0 auto;display:grid;gap:12px;justify-items:center}
+#svg{width:min(86vw,360px);height:auto;display:block}
+.now{text-align:center}
+.now .who{font-size:26px;font-weight:700}
+.now .deg{font-size:52px;font-weight:700;color:var(--lime);line-height:1}
+.now .sub{color:var(--lime);opacity:.85;font-size:14px}
+.steps{display:flex;gap:10px;width:100%;max-width:360px}
+.steps button{flex:1;background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.25);color:#fff;font-weight:600}
+#liveBtn{background:var(--lime);color:#0b1f1b;border:0;font-weight:700;width:100%;max-width:360px}
+#liveMsg{color:var(--lime);font-size:13px;text-align:center;max-width:360px;min-height:1em}
+.corr{display:none;gap:8px;align-items:center;color:var(--lime);font-size:13px}
+.corr.on{display:flex}
+.corr button{min-height:36px;background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.25);color:#fff;padding:0 10px}
+main{max-width:720px;margin:0 auto;padding:16px}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.bar h2{font-size:22px}
+.bar .btns{display:flex;gap:8px}
+#tripBtn,.go{background:var(--acc);color:#fff;border:0;font-weight:700}
+#editBtn.on{background:var(--deep);color:#fff;border-color:var(--deep)}
+ol{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+li{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;cursor:pointer}
+li.sel{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc) inset}
+li .n{font-weight:700;color:var(--mute);text-align:center}
+li .nm{font-weight:600}
+li .pl{color:var(--mute);font-size:14px}
+li .pl b{color:var(--acc);font-weight:600}
+li .chg{min-height:30px;margin-left:6px;padding:0 10px;border-radius:999px;font-size:13px;font-weight:600;color:var(--acc);border-color:var(--acc);background:transparent;vertical-align:middle}
+li .b{font-weight:700;font-size:22px;text-align:right}
+li .b small{display:block;font-weight:500;font-size:12px;color:var(--mute)}
+li .ed{display:flex;gap:6px}
+li .ed button{min-height:40px;min-width:40px;padding:0 10px;font-weight:700}
+.addp{margin-top:10px;width:100%;border-style:dashed;font-weight:600}
+.trips{margin-top:22px}
+.trips h2{font-size:20px;margin-bottom:8px}
+.tr{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);font-size:15px}
+.tr .x{min-height:36px;font-size:14px}
+.muted{color:var(--mute);font-size:14px}
+.welcome{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;display:grid;gap:12px}
+.welcome h2{font-size:24px}
+.welcome ol{list-style:decimal;padding-left:20px;display:block}
+.welcome ol li{display:list-item;background:none;border:0;padding:2px 0;cursor:default}
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;justify-content:center;z-index:9}
+.sheet.on{display:flex}
+.pane{background:var(--bg);width:100%;max-width:720px;border-radius:20px 20px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));max-height:88vh;overflow:auto;display:grid;gap:12px}
+.pane h3{font-size:22px}
+.pane h4{margin:4px 0 0;font-size:15px}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opts button.on{background:var(--deep);color:#fff;border-color:var(--deep)}
+.opts .gps{background:var(--acc);color:#fff;border:0;font-weight:700}
+.chip{display:inline-flex;align-items:center;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px 6px 4px 12px;font-size:15px}
+.chip button{min-height:32px;min-width:32px;padding:0;border-radius:999px;border:0;background:transparent;color:var(--mute);font-size:18px}
+label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+input,select,textarea{min-height:44px;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:var(--card);width:100%}
+textarea{padding:10px 12px;min-height:110px;font-size:13px}
+.radio{display:grid;gap:6px}
+.radio label{display:flex;gap:10px;align-items:center;color:var(--ink);font-size:15px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px;min-height:44px}
+.radio input{width:20px;min-height:20px;margin:0}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.act{display:flex;gap:10px;flex-wrap:wrap}
+.danger{color:#c0392b;border-color:#e0b4ae}
+.res{display:grid;gap:6px}
+.res button{text-align:left;padding:8px 12px;line-height:1.3}
+.res small{color:var(--mute)}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="row"><h1>Prayer compass</h1><button class="menu" id="menuBtn" type="button">Backup</button></div>
+  <div class="stand">Standing at <button id="standBtn" type="button">Pick</button><span id="standNote" class="trav"></span></div>
+</header>
+<section class="dial">
+  <div class="in">
+    <svg id="svg" viewBox="0 0 300 300" role="img" aria-label="Compass"></svg>
+    <div class="now" aria-live="polite"><div class="who" id="nowWho"></div><div class="deg" id="nowDeg"></div><div class="sub" id="nowSub"></div></div>
+    <div class="steps"><button id="prevBtn" type="button">◀ Previous</button><button id="nextBtn" type="button">Next ▶</button></div>
+    <button id="liveBtn" type="button">Turn on live arrow</button>
+    <div class="corr" id="corr">Arrow correction <button type="button" data-c="-1">−1°</button><span id="corrVal">0°</span><button type="button" data-c="1">+1°</button></div>
+    <div id="liveMsg"></div>
+  </div>
+</section>
+<main>
+  <div id="welcome"></div>
+  <div id="listArea">
+    <div class="bar"><h2>Prayer order</h2><div class="btns"><button id="editBtn" type="button">Edit list</button><button id="tripBtn" type="button">+ Trip</button></div></div>
+    <ol id="list"></ol>
+    <button class="addp" id="addPerson" type="button" hidden>+ Add a person or place</button>
+    <section class="trips"><h2>Trips</h2><div id="trips"></div></section>
+  </div>
+  <p class="muted" id="ver" style="text-align:center;margin-top:28px"></p>
+</main>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true"><div class="pane" id="pane"></div></div>
+
+<script>
+{
+const VERSION='1.2';
+const KEY='prayer-compass-v1';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const R=Math.PI/180,DIRS=['N','NE','E','SE','S','SW','W','NW'];
+const brg=(a,b)=>{const p1=a.lat*R,p2=b.lat*R,d=(b.lon-a.lon)*R;return(Math.atan2(Math.sin(d)*Math.cos(p2),Math.cos(p1)*Math.sin(p2)-Math.sin(p1)*Math.cos(p2)*Math.cos(d))/R+360)%360};
+const mi=(a,b)=>{const p1=a.lat*R,p2=b.lat*R,d=(b.lon-a.lon)*R;return 3958.8*Math.acos(Math.min(1,Math.sin(p1)*Math.sin(p2)+Math.cos(p1)*Math.cos(p2)*Math.cos(d)))};
+const dir=b=>DIRS[Math.round(b/45)%8];
+const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const today=()=>ymd(new Date());
+const fmtD=s=>{if(!s)return'';const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString(undefined,{month:'short',day:'numeric'})};
+const dms=(v,p,n)=>{const s=Math.round(Math.abs(v)*36000)/10;return Math.floor(s/3600)+'°'+Math.floor(s%3600/60)+'′'+(s%60).toFixed(1)+'″'+(v>=0?p:n)};
+const newId=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+
+let D={places:{},people:{},trips:{},settings:{}};
+try{const s=localStorage.getItem(KEY);if(s)D=JSON.parse(s)}catch(e){}
+function norm(){D.places=D.places||{};D.people=D.people||{};D.trips=D.trips||{};D.settings={standing:null,options:[],corr:0,...(D.settings||{})};D.settings.options=(D.settings.options||[]).filter(id=>D.places[id])}
+norm();
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){note('Could not save on this phone. Make a backup.')}};
+let sel=0,heading=null,editing=false;
+
+const people=()=>Object.entries(D.people).map(([id,p])=>({id,...p})).sort((a,b)=>a.order-b.order);
+function renumber(){people().forEach((p,i)=>D.people[p.id].order=i+1)}
+const trip=pid=>{const t=today();return Object.entries(D.trips).map(([id,x])=>({id,...x})).filter(x=>x.person===pid&&x.from<=t&&(!x.to||x.to>=t)).sort((a,b)=>b.from.localeCompare(a.from))[0]};
+function loc(pid,n=0){const p=D.people[pid];if(!p||n>5)return null;const t=trip(pid);if(t)return{name:t.place,lat:t.lat,lon:t.lon,travel:1};if(p.follows&&D.people[p.follows]&&(p.always||!p.usual)){const l=loc(p.follows,n+1);return l&&{...l,with:D.people[p.follows]?.name}}const q=D.places[p.usual];return q&&{name:q.name,lat:q.lat,lon:q.lon}}
+function here(){const t=trip('me');if(t)return{name:t.place,lat:t.lat,lon:t.lon,travel:1};const s=D.settings.standing;if(s==='gps'&&D.settings.gps)return{name:'My location',...D.settings.gps};const q=D.places[s];return q&&{name:q.name,lat:q.lat,lon:q.lon}}
+function rows(){const h=here();return people().map(p=>{const l=loc(p.id);let b=null,d=null;if(h&&l){d=mi(h,l);b=d<0.1?'here':brg(h,l)}return{p,l,b,d}})}
+const movable=p=>!p.fixed&&!p.always;
+
+function render(){
+  const rs=rows(),mt=trip('me'),s=D.settings.standing,g=D.settings.gps;
+  $('#standBtn').textContent=mt?'Trip':s==='gps'?'My location':(D.places[s]?.name||'Pick a place');
+  $('#standNote').textContent=mt?mt.place:s==='gps'&&g?dms(g.lat,'N','S')+' '+dms(g.lon,'E','W')+' · '+new Date(g.at).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'';
+  const empty=!rs.length;
+  $('#welcome').innerHTML=empty?`<div class="welcome"><h2>Welcome</h2><p>Prayer compass shows which way to face for each person or place you pray for, in your own order.</p><ol><li>Tap <b>Standing at</b> and choose <b>Use my location</b>, or add the places you usually pray from.</li><li>Add the people and places you pray for. Type a town name and the app finds it.</li><li>Step through them with Next, or turn on the live arrow.</li></ol><p class="muted">Everything stays on this phone. Nothing is sent to anyone.</p><div class="act"><button class="go" type="button" id="wAdd">Add the first person or place</button><button type="button" id="wImp">Import a backup</button></div></div>`:'';
+  if(empty){$('#wAdd').onclick=()=>personEditor();$('#wImp').onclick=backupSheet}
+  $('#listArea').hidden=empty;
+  $('#editBtn').textContent=editing?'Done':'Edit list';$('#editBtn').classList.toggle('on',editing);
+  $('#addPerson').hidden=!editing;$('#tripBtn').hidden=editing;
+  if(sel>=rs.length)sel=0;
+  $('#list').innerHTML=rs.map((r,i)=>{
+    const place=`<span class="pl">${r.l?esc(r.l.name):'No place yet'}${r.l?.travel?' <b>trip</b>':''}${r.l?.with&&!r.l.travel?' · with '+esc(r.l.with):''}</span>`;
+    if(editing)return`<li data-i="${i}"><span class="n">${r.p.order}</span><span><span class="nm">${esc(r.p.name)}</span><br>${place}</span><span class="ed"><button type="button" data-up="${i}" aria-label="Move up" ${i===0?'disabled':''}>↑</button><button type="button" data-down="${i}" aria-label="Move down" ${i===rs.length-1?'disabled':''}>↓</button><button type="button" data-edit="${i}">Edit</button></span></li>`;
+    return`<li data-i="${i}" class="${i===sel?'sel':''}"><span class="n">${r.p.order}</span><span><span class="nm">${esc(r.p.name)}</span><br>${place}${movable(r.p)?` <button class="chg" data-c="${i}" type="button">Change</button>`:''}</span><span class="b">${r.b==='here'?'Here':r.b==null?'–':Math.round(r.b)+'°'}<small>${typeof r.b==='number'?dir(r.b)+' · '+Math.round(r.d).toLocaleString()+' mi':''}</small></span></li>`}).join('');
+  const ts=Object.entries(D.trips).map(([id,x])=>({id,...x})).filter(t=>!t.to||t.to>=today()).sort((a,b)=>a.from.localeCompare(b.from));
+  $('#trips').innerHTML=ts.length?ts.map(t=>`<div class="tr"><span><b>${esc(t.person==='me'?'Me':D.people[t.person]?.name||'Removed person')}</b> · ${esc(t.place)}<br><span class="muted">${esc(fmtD(t.from))}${t.to?' – '+esc(fmtD(t.to)):' onward'}${t.from>today()?' (upcoming)':''}</span></span><button class="x" data-del="${esc(t.id)}" type="button">Remove</button></div>`).join(''):'<p class="muted">No trips. Tap + Trip and type a town when someone travels.</p>';
+  $('#corrVal').textContent=(D.settings.corr||0)+'°';
+  $('#ver').textContent='Prayer compass · version '+VERSION;
+  dial(rs);
+}
+function dial(rs){
+  const r=rs[sel],live=heading!=null,hd=live?(heading+(D.settings.corr||0)+360)%360:0;
+  let s=`<circle cx="150" cy="150" r="138" fill="none" stroke="rgba(255,255,255,.3)" stroke-width="2"/><g transform="rotate(${-hd} 150 150)">`;
+  for(let a=0;a<360;a+=15){const L=a%90?6:12;s+=`<line x1="150" y1="12" x2="150" y2="${12+L}" stroke="rgba(255,255,255,.5)" stroke-width="2" transform="rotate(${a} 150 150)"/>`}
+  ['N','E','S','W'].forEach((t,i)=>{const a=i*90*R,x=150+112*Math.sin(a),y=150-112*Math.cos(a);s+=`<text x="${x}" y="${y+6}" text-anchor="middle" font-size="16" font-weight="700" fill="${t==='N'?'#ff6f59':'#fff'}" transform="rotate(${i*90} ${x} ${y})">${t}</text>`});
+  rs.forEach((x,i)=>{if(typeof x.b!=='number'||i===sel)return;const a=x.b*R;s+=`<circle cx="${150+128*Math.sin(a)}" cy="${150-128*Math.cos(a)}" r="4" fill="rgba(230,245,200,.6)"/>`});
+  if(r&&typeof r.b==='number')s+=`<g transform="rotate(${r.b} 150 150)"><line x1="150" y1="150" x2="150" y2="40" stroke="#e6f5c8" stroke-width="6" stroke-linecap="round"/><path d="M150 18 L166 50 L134 50 Z" fill="#e6f5c8"/></g>`;
+  s+=`</g><circle cx="150" cy="150" r="8" fill="#fff"/>`;
+  if(live)s+=`<path d="M150 2 L158 14 L142 14 Z" fill="#ff6f59"/>`;
+  $('#svg').innerHTML=s;
+  const h=here();
+  $('#nowWho').textContent=r?r.p.name:(h?'':'Add people below');
+  $('#nowDeg').textContent=!r?'':r.b==='here'?'Here':r.b==null?'–':Math.round(r.b)+'° '+dir(r.b);
+  $('#nowSub').textContent=!r?(h?'':'Then tap Standing at to set where you are'):!h?'Tap Standing at to set where you are':r.l?(r.l.name+(typeof r.b==='number'?' · '+Math.round(r.d).toLocaleString()+' mi':'')+(live&&typeof r.b==='number'?' · turn until the arrow points up':'')):'No place yet';
+}
+
+const sheet=$('#sheet'),pane=$('#pane');
+const close=()=>sheet.classList.remove('on');
+sheet.addEventListener('click',e=>{if(e.target===sheet)close()});
+const open=h=>{pane.innerHTML=h;sheet.classList.add('on');pane.scrollTop=0};
+function note(m){open(`<h3>Note</h3><p>${esc(m)}</p><div class="act"><button type="button" id="cl">OK</button></div>`);$('#cl').onclick=close}
+
+// Place search: Open-Meteo for towns and cities, OpenStreetMap for everything else. No account needed.
+async function search(q){
+  if(!navigator.onLine)throw new Error('No internet connection right now. Place search needs a signal; the compass and My location still work.');
+  const out=[];const parts=q.split(',').map(s=>s.trim()).filter(Boolean),name=parts[0],rest=parts.slice(1).join(' ').toLowerCase();
+  try{const r=await fetch('https://geocoding-api.open-meteo.com/v1/search?count=8&language=en&format=json&name='+encodeURIComponent(name));const j=await r.json();
+    (j.results||[]).filter(x=>!rest||[x.admin1,x.country,x.country_code,x.admin2].some(v=>v&&(String(v).toLowerCase().includes(rest)||rest.includes(String(v).toLowerCase())))).slice(0,5)
+    .forEach(x=>out.push({name:[x.name,x.country_code==='US'?x.admin1:x.country].filter(Boolean).join(', '),detail:[x.admin2,x.admin1,x.country].filter(Boolean).join(', '),lat:x.latitude,lon:x.longitude}))}catch(e){}
+  if(out.length<2){try{const r=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&q='+encodeURIComponent(q),{headers:{'Accept-Language':'en'}});const j=await r.json();
+    j.forEach(x=>{const nm=x.display_name.split(',').slice(0,2).join(',').trim();if(!out.some(o=>Math.abs(o.lat-x.lat)<.01&&Math.abs(o.lon-x.lon)<.01))out.push({name:nm,detail:x.display_name,lat:+x.lat,lon:+x.lon})})}catch(e){}}
+  if(!out.length)throw new Error('Nothing found. Try the town with its state or country, like "Kanab, Utah".');
+  return out;
+}
+function searchBox(prefix,label,ph,onPick){
+  return{html:`<form id="${prefix}F"><label>${label}<input id="${prefix}Q" placeholder="${ph}" autocomplete="off"></label><div class="act"><button type="submit">Search</button></div></form><div id="${prefix}Out" class="res"></div>`,
+    bind(){const box=$('#'+prefix+'Out');$('#'+prefix+'F').onsubmit=async e=>{e.preventDefault();const q=$('#'+prefix+'Q').value.trim();if(!q)return;box.innerHTML='<p class="muted">Searching…</p>';try{const rs=await search(q);box.innerHTML='<p class="muted">Tap the right one:</p>'+rs.map((r,i)=>`<button type="button" data-r="${i}"><b>${esc(r.name)}</b><br><small>${esc(r.detail)}</small></button>`).join('');box.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>onPick(rs[+b.dataset.r],box))}catch(err){box.innerHTML=`<p class="muted">${esc(err.message)}</p>`}}}};
+}
+function addPlace(g){const hit=Object.entries(D.places).find(([,p])=>Math.abs(p.lat-g.lat)<1e-4&&Math.abs(p.lon-g.lon)<1e-4);if(hit)return hit[0];const id=newId('p');D.places[id]={name:g.name,lat:g.lat,lon:g.lon};return id}
+
+// Change where a movable person usually is.
+function personSheet(i){
+  const r=rows()[i];if(!r)return;const p=r.p;
+  if(!movable(p)){open(`<h3>${esc(p.name)}</h3><p class="muted">${p.always?'Always with '+esc(D.people[p.follows]?.name||'')+'.':'This place stays the same.'} ${r.l?esc(r.l.name):''}</p><p class="muted">To change this, tap Edit list.</p><div class="act"><button type="button" id="cl">Close</button></div>`);$('#cl').onclick=close;return}
+  const opts=(p.options||[]).filter(id=>D.places[id]);
+  const sb=searchBox('np','Somewhere new (town or place)','e.g. Rome, Italy',g=>{const id=addPlace(g);const q=D.people[p.id];q.options=[...new Set([...(q.options||[]),id])];q.usual=id;save();render();close()});
+  open(`<h3>${esc(p.name)}</h3><p class="muted">Where are they usually?</p><div class="opts">${p.follows&&D.people[p.follows]?`<button type="button" data-u="" class="${!p.usual?'on':''}">With ${esc(D.people[p.follows].name)}</button>`:''}${opts.map(id=>`<button type="button" data-u="${esc(id)}" class="${p.usual===id?'on':''}">${esc(D.places[id].name)}</button>`).join('')}</div>${sb.html}
+  <div class="act"><button type="button" class="go" id="tg">+ Trip for ${esc(p.name)}</button><button type="button" id="cl">Close</button></div>`);
+  sb.bind();
+  pane.querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>{D.people[p.id].usual=b.dataset.u||null;save();render();close()});
+  $('#cl').onclick=close;$('#tg').onclick=()=>tripSheet(p.id);
+}
+
+// Add or edit a person or place in the list.
+function personEditor(pid){
+  const isNew=!pid,p=isNew?{name:'',options:[],usual:null}:{...D.people[pid],options:[...(D.people[pid].options||[])]};
+  let kind=p.follows?(p.always?'always':'usually'):p.fixed?'fixed':'moves';
+  const others=people().filter(x=>x.id!==pid&&!x.follows);
+  const draw=()=>{
+    const opts=p.options.filter(id=>D.places[id]);
+    const sb=searchBox('pe',kind==='fixed'?'Find the place':'Add a place they go','e.g. Kanab, Utah',g=>{const id=addPlace(g);if(kind==='fixed')p.options=[id];else if(!p.options.includes(id))p.options.push(id);if(!p.usual||kind==='fixed')p.usual=id;p.name=$('#peName').value;draw()});
+    open(`<h3>${isNew?'Add a person or place':'Edit '+esc(p.name)}</h3>
+    <label>Name<input id="peName" value="${esc(p.name)}" placeholder="e.g. Grandma, or a church" autocomplete="off"></label>
+    <h4>Where are they?</h4>
+    <div class="radio">
+      <label><input type="radio" name="k" value="moves" ${kind==='moves'?'checked':''}> Moves between a few places</label>
+      <label><input type="radio" name="k" value="fixed" ${kind==='fixed'?'checked':''}> One place that never changes (a church, a grave)</label>
+      ${others.length?`<label><input type="radio" name="k" value="usually" ${kind==='usually'?'checked':''}> Usually with someone else on the list</label><label><input type="radio" name="k" value="always" ${kind==='always'?'checked':''}> Always with someone else on the list</label>`:''}
+    </div>
+    ${kind==='usually'||kind==='always'?`<label>With<select id="peWith">${others.map(o=>`<option value="${esc(o.id)}" ${p.follows===o.id?'selected':''}>${esc(o.name)}</option>`).join('')}</select></label>`:''}
+    ${kind!=='always'?`<h4>${kind==='fixed'?'The place':kind==='usually'?'Other places they sometimes go (optional)':'Their places'}</h4>
+    <div class="opts">${opts.length?opts.map(id=>`<span class="chip">${esc(D.places[id].name)}${kind==='fixed'?'':''}<button type="button" data-rm="${esc(id)}" aria-label="Remove ${esc(D.places[id].name)}">×</button></span>`).join(''):'<span class="muted">None yet. Search below.</span>'}</div>
+    ${kind==='moves'&&opts.length>1?`<label>Usually at<select id="peUsual">${opts.map(id=>`<option value="${esc(id)}" ${p.usual===id?'selected':''}>${esc(D.places[id].name)}</option>`).join('')}</select></label>`:''}
+    ${kind==='fixed'&&opts.length?'':sb.html}`:''}
+    <div id="peMsg" class="muted"></div>
+    <div class="act"><button type="button" class="go" id="peSave">${isNew?'Add to the list':'Save'}</button><button type="button" id="cl">Cancel</button>${isNew?'':'<button type="button" class="danger" id="peDel">Remove from list</button>'}</div>`);
+    if(kind!=='always'&&!(kind==='fixed'&&opts.length))sb.bind();
+    pane.querySelectorAll('input[name=k]').forEach(x=>x.onchange=()=>{p.name=$('#peName').value;kind=x.value;if((kind==='usually'||kind==='always')&&!p.follows)p.follows=others[0]?.id;if(kind==='fixed')p.options=p.options.slice(0,1);draw()});
+    $('#peWith')?.addEventListener('change',e=>p.follows=e.target.value);
+    $('#peUsual')?.addEventListener('change',e=>p.usual=e.target.value);
+    pane.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{p.name=$('#peName').value;p.options=p.options.filter(x=>x!==b.dataset.rm);if(p.usual===b.dataset.rm)p.usual=p.options[0]||null;draw()});
+    $('#cl').onclick=close;
+    $('#peSave').onclick=()=>{
+      const nm=$('#peName').value.trim(),msg=$('#peMsg');
+      if(!nm){msg.textContent='Give them a name.';return}
+      const rec={name:nm,order:isNew?people().length+1:D.people[pid].order};
+      if(kind==='always'||kind==='usually'){if(!$('#peWith')?.value){msg.textContent='Pick who they are with.';return}rec.follows=$('#peWith').value;if(kind==='always')rec.always=true;else{rec.options=p.options;rec.usual=null}}
+      else{if(!p.options.length){msg.textContent=kind==='fixed'?'Search for the place first.':'Add at least one place.';return}rec.options=p.options;rec.usual=p.options.includes(p.usual)?p.usual:p.options[0];if(kind==='fixed')rec.fixed=true}
+      const id=pid||newId('w');D.people[id]=rec;save();if(isNew){sel=people().findIndex(x=>x.id===id)}render();close();
+      if(!here()&&people().length===1)setTimeout(()=>note('Added. Now tap Standing at (top of the screen) to set where you are, so the compass can point the way.'),150);
+    };
+    $('#peDel')?.addEventListener('click',()=>{open(`<h3>Remove ${esc(D.people[pid].name)}?</h3><p class="muted">This removes them and their trips from the list on this phone.</p><div class="act"><button type="button" class="danger" id="yes">Remove</button><button type="button" id="no">Keep</button></div>`);
+      $('#no').onclick=()=>personEditor(pid);
+      $('#yes').onclick=()=>{for(const[id,q]of Object.entries(D.people)){if(q.follows===pid){delete q.follows;delete q.always;if(!q.options?.length){q.options=[];q.usual=null}else q.usual=q.usual||q.options[0]}}for(const[id,t]of Object.entries(D.trips))if(t.person===pid)delete D.trips[id];delete D.people[pid];renumber();save();render();close()}});
+  };
+  draw();
+}
+
+function tripSheet(pid){
+  const ps=people().filter(movable);
+  const sb=searchBox('tq','Town or place','e.g. Quito, Ecuador',g=>{const f=$('#tf').value,t=$('#tt').value;if(!f){note('Pick a start date.');return}if(t&&t<f){note('The end date is before the start date.');return}D.trips[newId('t')]={person:$('#tp').value,place:g.name,lat:g.lat,lon:g.lon,from:f,to:t||''};save();render();close()});
+  open(`<h3>New trip</h3><label>Who<select id="tp"><option value="me">Me (where I'm standing)</option>${ps.map(p=>`<option value="${esc(p.id)}" ${p.id===pid?'selected':''}>${esc(p.name)}</option>`).join('')}</select></label>
+  <div class="two"><label>From<input id="tf" type="date" value="${today()}"></label><label>To (optional)<input id="tt" type="date"></label></div>${sb.html}
+  <p class="muted">Anyone set to go with this person moves too. The trip ends by itself after the last day.</p><div class="act"><button type="button" id="cl">Cancel</button></div>`);
+  sb.bind();$('#cl').onclick=close;
+}
+function endMyTrips(){const t=today(),d=new Date();d.setDate(d.getDate()-1);const y=ymd(d);for(const[id,x]of Object.entries(D.trips)){if(x.person==='me'&&x.from<=t&&(!x.to||x.to>=t)){if(x.from>=t)delete D.trips[id];else x.to=y}}}
+function standSheet(manage=false){
+  const mt=trip('me'),s=D.settings.standing,ids=D.settings.options.filter(id=>D.places[id]);
+  const sb=searchBox('sp','Add a place you often pray from','e.g. Salt Lake City, Utah',g=>{const id=addPlace(g);if(!D.settings.options.includes(id))D.settings.options.push(id);endMyTrips();D.settings.standing=id;save();render();standSheet(true)});
+  open(`<h3>Where are you standing?</h3>${mt?`<p class="muted">You're on a trip to ${esc(mt.place)}. Picking below ends that trip today.</p>`:''}
+  <div class="opts"><button type="button" class="gps" id="gpsBtn">Use my location</button>${ids.map(id=>manage?`<span class="chip">${esc(D.places[id].name)}<button type="button" data-rm="${esc(id)}" aria-label="Remove ${esc(D.places[id].name)}">×</button></span>`:`<button type="button" data-s="${esc(id)}" class="${!mt&&s===id?'on':''}">${esc(D.places[id].name)}</button>`).join('')}</div>
+  <div id="gpsOut" class="muted"></div>
+  ${manage?sb.html:''}
+  <div class="act"><button type="button" id="mg">${manage?'Done changing places':'Change my places'}</button><button type="button" id="tg">+ Trip for me</button><button type="button" id="cl">Close</button></div>`);
+  if(manage)sb.bind();
+  pane.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{endMyTrips();D.settings.standing=b.dataset.s;save();render();close()});
+  pane.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{D.settings.options=D.settings.options.filter(x=>x!==b.dataset.rm);if(D.settings.standing===b.dataset.rm)D.settings.standing=null;save();render();standSheet(true)});
+  $('#cl').onclick=close;$('#tg').onclick=()=>tripSheet('me');$('#mg').onclick=()=>standSheet(!manage);
+  $('#gpsBtn').onclick=()=>{
+    const out=$('#gpsOut');if(!navigator.geolocation){out.textContent='This browser cannot share your location.';return}
+    out.textContent='Finding you… (works without cell service; may take up to 30 seconds outdoors)';
+    navigator.geolocation.getCurrentPosition(p=>{endMyTrips();D.settings.standing='gps';D.settings.gps={lat:p.coords.latitude,lon:p.coords.longitude,acc:Math.round(p.coords.accuracy),at:Date.now()};save();render();close()},
+      e=>{out.textContent=e.code===1?'Location is off for this app. On iPhone: Settings → Privacy & Security → Location Services → Safari Websites → While Using the App, then try again.':'Could not get a fix. Step outside or wait a moment and tap again.'},{enableHighAccuracy:true,timeout:30000,maximumAge:60000});
+  };
+}
+function backupSheet(){
+  const txt=JSON.stringify(D);
+  open(`<h3>Backup</h3><p class="muted">App version ${VERSION}</p><p class="muted">Your list lives only on this phone. Save a backup after changes; restore it on a new phone or if the app's data is cleared.</p>
+  <div class="act"><button type="button" class="go" id="dl">Save backup file</button><button type="button" id="cp">Copy backup text</button></div>
+  <label>Restore from a backup file<input id="fi" type="file" accept=".json,application/json,text/plain"></label>
+  <label>Or paste backup text<textarea id="ta" placeholder='{"places":…}'></textarea></label>
+  <div class="act"><button type="button" id="rs">Restore pasted text</button><button type="button" id="cl">Close</button></div><div id="bOut" class="muted"></div>`);
+  $('#cl').onclick=close;
+  $('#dl').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download='prayer-compass-backup-'+today()+'.json';document.body.appendChild(a);a.click();a.remove()};
+  $('#cp').onclick=async()=>{try{await navigator.clipboard.writeText(txt);$('#bOut').textContent='Copied. Paste it into a note or email to yourself.'}catch(e){$('#ta').value=txt;$('#bOut').textContent='Copy failed; the text is in the box above. Select it and copy.'}};
+  const restore=s=>{try{const j=JSON.parse(s);if(!j||typeof j.people!=='object'||typeof j.places!=='object')throw 0;D=j;norm();save();sel=0;render();close()}catch(e){$('#bOut').textContent='That is not a Prayer compass backup.'}};
+  $('#fi').onchange=()=>{const f=$('#fi').files[0];if(f)f.text().then(restore)};
+  $('#rs').onclick=()=>restore($('#ta').value);
+}
+
+$('#list').addEventListener('click',e=>{
+  const t=e.target.closest('button');
+  if(t?.dataset.c!==undefined){sel=+t.dataset.c;render();personSheet(sel);return}
+  if(t?.dataset.up!==undefined||t?.dataset.down!==undefined){const ps=people(),i=+(t.dataset.up??t.dataset.down),j=t.dataset.up!==undefined?i-1:i+1;if(j<0||j>=ps.length)return;const a=D.people[ps[i].id].order;D.people[ps[i].id].order=D.people[ps[j].id].order;D.people[ps[j].id].order=a;save();render();return}
+  if(t?.dataset.edit!==undefined){personEditor(people()[+t.dataset.edit].id);return}
+  if(editing)return;
+  const li=e.target.closest('li');if(!li)return;const i=+li.dataset.i;if(sel===i)personSheet(i);else{sel=i;render()}
+});
+$('#trips').addEventListener('click',e=>{const id=e.target.dataset?.del;if(id){delete D.trips[id];save();render()}});
+$('#prevBtn').onclick=()=>{const n=people().length;if(n){sel=(sel-1+n)%n;render()}};
+$('#nextBtn').onclick=()=>{const n=people().length;if(n){sel=(sel+1)%n;render()}};
+$('#tripBtn').onclick=()=>tripSheet(rows()[sel]?.p.id);
+$('#editBtn').onclick=()=>{editing=!editing;render()};
+$('#addPerson').onclick=()=>personEditor();
+$('#standBtn').onclick=()=>standSheet();
+$('#menuBtn').onclick=backupSheet;
+$('#corr').addEventListener('click',e=>{const c=+e.target.dataset?.c;if(c){D.settings.corr=(D.settings.corr||0)+c;save();render()}});
+
+$('#liveBtn').onclick=async()=>{
+  const msg=$('#liveMsg');msg.textContent='Starting…';
+  try{if(typeof DeviceOrientationEvent!=='undefined'&&DeviceOrientationEvent.requestPermission){if(await DeviceOrientationEvent.requestPermission()!=='granted')throw 0}}catch(e){msg.textContent='Motion access was not allowed. On iPhone it is asked once; close and reopen the app to be asked again.';return}
+  let got=0;
+  const on=e=>{let h=null;if(typeof e.webkitCompassHeading==='number')h=e.webkitCompassHeading;else if(e.absolute&&typeof e.alpha==='number')h=(360-e.alpha)%360;if(h==null)return;got=1;heading=h;msg.textContent='Hold the phone flat. Turn until the arrow points straight up.';$('#liveBtn').textContent='Live arrow on';$('#corr').classList.add('on');dial(rows())};
+  addEventListener('deviceorientationabsolute',on);addEventListener('deviceorientation',on);
+  setTimeout(()=>{if(!got)msg.textContent='No compass signal. Open this on a phone, in Safari or from the home screen. The degrees above still work.'},1500);
+};
+
+render();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
